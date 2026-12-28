@@ -1,0 +1,39 @@
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Must match CONFIGURATION_H_VERSION in the configuration files.
+  MARLIN_VERSION: 2.1.2.5
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: config
+      - uses: actions/checkout@v7
+        with:
+          repository: MarlinFirmware/Marlin
+          ref: ${{ env.MARLIN_VERSION }}
+          path: marlin
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - run: cp config/*.h marlin/Marlin/
+      - run: pio run -e STM32G0B1RE_btt
+        working-directory: marlin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: marlin/.pio/build/STM32G0B1RE_btt/firmware*.bin
+          if-no-files-found: error
